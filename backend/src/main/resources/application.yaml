@@ -99,10 +99,16 @@ external:
   molit:
     base-url: https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev
     service-key: ${MOLIT_SERVICE_KEY:}
+  slack:
+    webhook-error: ${SLACK_WEBHOOK_ERROR:} # 없으면 빈 값 → 전송 생략
 
 apt-deal-batch:
   enabled: true
   force-initial: ${APT_DEAL_BATCH_FORCE_INITIAL:false}
+
+# AI 관제 에러 알림
+ops-alert:
+  interval: 1m # 에러 묶음 전송 주기
 ---
 # local: docker-compose.local.yml MySQL
 spring:
