@@ -2,7 +2,7 @@
 
 새 세션 시작 시 이 파일부터 확인. 작업 끝날 때마다 갱신
 
-## 기준일: 2026-11-26
+## 기준일: 2026-12-07
 
 ### 끝난 것
 - 기획: MVP 4개, 도메인 규칙 확정 (CLAUDE.md "도메인 규칙")
@@ -318,6 +318,14 @@
   - `TiersPage`: 목업 `CURRENT_TIER` 삭제 → `useMyHousesQuery`의 `tier`로 "지금 여기" 표시. 새 API 없음(서버 `Tier` 계산, 홈·내 마을과 같은 캐시, 집 사기 후 invalidate로 갱신)
   - 불러오기 전·실패 시 "지금 여기" 숨김 (홈 변신 카드는 걸뱅이 기본값, 여기는 단계 표 자체라 틀린 단계 강조 방지)
   - 못 확인한 것: 브라우저에서 집 1채 이상 계정으로 서민·졸부 표시
+- AI 관제 1단계 PR 1: 에러 수집·묶기·Slack 전송 (2026-12-07, `feat/ops-error-alert`, `decisions/064`)
+  - `ops/ErrorLogAppender`(Logback `UnsynchronizedAppenderBase`): Root 로거에 `ApplicationReadyEvent`에서 코드로 등록(`ErrorAlertAppenderRegistrar`). ERROR만 받고 `com.kkumi.ops` 로그는 제외(무한 반복 방지). Appender 안에서는 메모리에 넣기만, 전송은 스케줄러
+  - 묶기: `ErrorAlertBuffer`(`ConcurrentHashMap.merge`, 키 = 예외 종류 + 발생 위치, 최대 100종류, 메시지 300자). 위치는 스택의 첫 `com.kkumi` 프레임(CGLIB 프록시 접미사 `$$...` 제거), 메시지에 가장 안쪽 원인 예외 추가
+  - `ErrorAlertScheduler`: `ops-alert.interval`(1m) `fixedDelay`로 drain → 건수 많은 순 최대 10줄 → `SlackClient`(연결 3초·읽기 5초, Slack 제어 문자 `& < >` 이스케이프). 전송 실패는 WARN, 그 묶음은 버림
+  - 설정: `external.slack.webhook-error`(`SLACK_WEBHOOK_ERROR`, 없으면 전송 생략), 운영 compose 환경변수, `.env.example` 키 3개(`SLACK_WEBHOOK_SECURITY`·`GEMINI_API_KEY`는 PR 2 이후 사용)
+  - 로컬 확인 (12/7): 서버 실행 중 MySQL 중지 → 매분 `#alert-error`에 `CannotCreateTransactionException @ stock.StockPriceSnapshotService.savePrices` + 원인 `ConnectException: Connection refused`, MySQL 재시작 후 알림 없음
+  - 못 확인한 것: `./gradlew test`(커밋 훅에서 확인), HTTP 500 경로(Tomcat 로그), 실서버(EC2 `.env`에 `SLACK_WEBHOOK_ERROR` 추가 필요)
+  - PR 2로 넘김: 민감정보 마스킹(JDBC 원인 메시지에 호스트·IP 포함 가능), Gemini 요약 + 실패 시 원문 전송, 장애가 길 때 같은 알림 반복 줄이기
 ### 아직 안 한 것
 - 회원·매매 외 도메인의 Service·Controller·DTO
 
@@ -423,7 +431,9 @@
     - EC2: 유형 변경 목록에 t3.medium 없음(프리 플랜) → t3.small 유지, 스왑 2GB(`/swapfile`, `fstab` 등록) 서버에서 생성
     - 실서버 확인 완료 (11/18): 브로커 기동, 토픽 파티션 3, 컨슈머 그룹 LAG, `free -h`
     - AWS Budgets 알림은 하지 않기로 함 (11/19 개발자 결정)
-15. 다음: AI 관제센터 1단계 (런칭 후 과제 0-0, `decisions/064`). 착수 전 확인: Kafka 알림 실서버 화면(종 배지·드롭다운, #91 배포 후), Slack 워크스페이스·채널 2개(`#alert-error`, `#alert-security`)·Webhook URL 발급(개발자)
+15. AI 관제센터 1단계 (런칭 후 과제 0-0, `decisions/064`). Slack 채널 2개·Webhook URL·Gemini 키 준비 완료(11/26), Kafka 알림 실서버 화면(종 배지·드롭다운) 확인 완료
+  - PR 1 `feat/ops-error-alert` (12/7): 에러 수집·묶기·Slack 전송 (AI 없이 원문)
+  - PR 2: 민감정보 마스킹 → Spring AI + Gemini 요약 → 실패 시 원문 전송. 착수 전 Spring AI와 Boot 4.1 호환, AQ 키 호출 확인
 16. 그다음: AI 관제센터 2단계 (런칭 후 과제 4, `decisions/064`). AI 자산 코치(051)는 보류
 - 11/6 점검: 11/4 오후~11/5 개발 공백으로 2일 밀림 → 10번 버퍼 하루 사용 + 추천·집 사기 백엔드를 Claude가 병렬 작성(045 범위)해 하루 확보. 기능 축소 없음 (2026-11-06 개발자와 합의). 남은 버퍼: 11/13(자연어 검색과 겸용). 더 밀리면 자연어 검색 포함 여부를 다시 논의
 - 버퍼 약 5일 포함 (1·2·4·8·10번에 하루씩). 11/1 점검 결과 하루 밀림 → 5~8번을 하루씩 미루고 8번 버퍼로 흡수, 11/6부터 원래 일정 (2026-11-01 개발자와 합의, 기능 축소 없음). 남은 버퍼: 10번 하루 + 11/13. 더 밀리면 10번 버퍼 → 11/13 순, 그 이상은 다시 논의 (`decisions/039`)

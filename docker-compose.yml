@@ -14,6 +14,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME 필요 (.env 확인)}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 필요 (.env 확인)}
       MOLIT_SERVICE_KEY: ${MOLIT_SERVICE_KEY:-}
+      SLACK_WEBHOOK_ERROR: ${SLACK_WEBHOOK_ERROR:-} # 없으면 알림만 꺼짐 (서비스는 정상)
       APT_DEAL_BATCH_FORCE_INITIAL: ${APT_DEAL_BATCH_FORCE_INITIAL:-false}
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:?KAKAO_CLIENT_ID 필요 (.env 확인)} # :? 값이 비어있으면 error로 멈추는 문법
       KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:?KAKAO_CLIENT_SECRET 필요 (.env 확인)}
